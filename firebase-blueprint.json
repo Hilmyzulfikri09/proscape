@@ -1,0 +1,372 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student profile, daily goals, onboarding status, and reminder preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name."
+        },
+        "dailyFocusGoalMinutes": {
+          "type": "integer",
+          "description": "Daily study focus goal in minutes (15-360)."
+        },
+        "dailyTaskGoal": {
+          "type": "integer",
+          "description": "Daily completed task goal (1-20)."
+        },
+        "onboardingDone": {
+          "type": "boolean",
+          "description": "Whether the student completed the initial Important vs Urgent onboarding."
+        },
+        "reminderEnabled": {
+          "type": "boolean",
+          "description": "Whether daily reflection reminders are enabled."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Daily reminder hour (0-23)."
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Daily reminder minute (0-59)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "dailyFocusGoalMinutes",
+        "dailyTaskGoal",
+        "onboardingDone",
+        "reminderEnabled",
+        "reminderHour",
+        "reminderMinute",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PriorityTask": {
+      "title": "PriorityTask",
+      "description": "A study or personal task categorized into an Eisenhower Priority Quadrant.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title (1-120 chars)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["BELAJAR", "TUGAS", "EKSKUL", "PRIBADI"],
+          "description": "Student activity category."
+        },
+        "quadrant": {
+          "type": "string",
+          "enum": ["Q1_DO_NOW", "Q2_SCHEDULE", "Q3_DELEGATE", "Q4_LIMIT"],
+          "description": "Eisenhower Matrix quadrant."
+        },
+        "dueLabel": {
+          "type": "string",
+          "description": "Optional short deadline label (0-40 chars)."
+        },
+        "estimatedPomodoros": {
+          "type": "integer",
+          "description": "Estimated focus blocks (1-12)."
+        },
+        "completedPomodoros": {
+          "type": "integer",
+          "description": "Completed focus blocks (0-50)."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Whether the task is finished."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "quadrant",
+        "dueLabel",
+        "estimatedPomodoros",
+        "completedPomodoros",
+        "done",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitAssessment": {
+      "title": "HabitAssessment",
+      "description": "Results of the interactive Radar Kebiasaan procrastination mini-assessment.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "procrastinationScore": {
+          "type": "integer",
+          "description": "Overall procrastination risk score (0-100)."
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["TERSTRUKTUR", "SITUASIONAL", "RAWAN_KEWALAHAN"],
+          "description": "Assessed procrastination profile."
+        },
+        "mainDistraction": {
+          "type": "string",
+          "description": "Primary distraction trigger identified."
+        },
+        "scoreStart": {
+          "type": "integer",
+          "description": "Task initiation score (0-100)."
+        },
+        "scoreFocus": {
+          "type": "integer",
+          "description": "Distraction control score (0-100)."
+        },
+        "scorePriority": {
+          "type": "integer",
+          "description": "Priority planning score (0-100)."
+        },
+        "scoreRhythm": {
+          "type": "integer",
+          "description": "Study rhythm consistency score (0-100)."
+        },
+        "recommendedStrategy": {
+          "type": "string",
+          "description": "Personalized self-regulation strategy recommendation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "procrastinationScore",
+        "riskLevel",
+        "mainDistraction",
+        "scoreStart",
+        "scoreFocus",
+        "scorePriority",
+        "scoreRhythm",
+        "recommendedStrategy",
+        "createdAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed adaptive Pomodoro focus session logged by the student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "taskId": {
+          "type": "string",
+          "description": "Linked task ID or empty string."
+        },
+        "taskTitle": {
+          "type": "string",
+          "description": "Linked task title or general study label."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["RINGAN_15", "KLASIK_25", "MENDALAM_45", "ISTIRAHAT_5"],
+          "description": "Focus timer preset mode."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Completed focus duration in minutes (1-120)."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "YYYY-MM-DD local date key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "taskId",
+        "taskTitle",
+        "mode",
+        "durationMinutes",
+        "dateKey",
+        "createdAt"
+      ]
+    },
+    "ReflectionEntry": {
+      "title": "ReflectionEntry",
+      "description": "Daily emotional check-in and study obstacle self-reflection journal entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "moodBefore": {
+          "type": "string",
+          "enum": ["TENANG", "SEMANGAT", "CEMAS", "LELAH", "KEWALAHAN"],
+          "description": "Mood state before study."
+        },
+        "moodAfter": {
+          "type": "string",
+          "enum": ["TENANG", "SEMANGAT", "CEMAS", "LELAH", "KEWALAHAN"],
+          "description": "Mood state after study."
+        },
+        "obstacle": {
+          "type": "string",
+          "description": "Obstacles or distractions experienced."
+        },
+        "winNote": {
+          "type": "string",
+          "description": "Positive takeaway or small win achieved."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "YYYY-MM-DD local date key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "moodBefore",
+        "moodAfter",
+        "obstacle",
+        "winNote",
+        "dateKey",
+        "createdAt"
+      ]
+    },
+    "CounselingRequest": {
+      "title": "CounselingRequest",
+      "description": "Individual counseling follow-up schedule request for Guru BK.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Counseling topic."
+        },
+        "preferredSlot": {
+          "type": "string",
+          "description": "Student preferred day and time."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Brief context or reflection summary shared with Guru BK."
+        },
+        "counselorName": {
+          "type": "string",
+          "description": "Target Guru BK name."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["MENUNGGU", "TERJADWAL", "SELESAI"],
+          "description": "Request status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "topic",
+        "preferredSlot",
+        "notes",
+        "counselorName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User profile, goals, and reminder preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/PriorityTask"
+      },
+      "description": "Student tasks grouped in Eisenhower priority quadrants."
+    },
+    "/users/{userId}/assessments/{assessmentId}": {
+      "schema": {
+        "$ref": "#/entities/HabitAssessment"
+      },
+      "description": "Radar Kebiasaan mini-assessment history."
+    },
+    "/users/{userId}/focusSessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/FocusSession"
+      },
+      "description": "Adaptive Pomodoro focus session logs."
+    },
+    "/users/{userId}/reflections/{reflectionId}": {
+      "schema": {
+        "$ref": "#/entities/ReflectionEntry"
+      },
+      "description": "Self-reflection journal and mood check-in entries."
+    },
+    "/users/{userId}/counselingRequests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/CounselingRequest"
+      },
+      "description": "Individual counseling follow-up requests for Guru BK."
+    }
+  }
+}

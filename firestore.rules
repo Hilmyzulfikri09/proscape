@@ -1,0 +1,279 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.dailyFocusGoalMinutes is int && data.dailyFocusGoalMinutes >= 15 && data.dailyFocusGoalMinutes <= 360 &&
+             data.dailyTaskGoal is int && data.dailyTaskGoal >= 1 && data.dailyTaskGoal <= 20 &&
+             data.onboardingDone is bool &&
+             data.reminderEnabled is bool &&
+             data.reminderHour is int && data.reminderHour >= 0 && data.reminderHour <= 23 &&
+             data.reminderMinute is int && data.reminderMinute >= 0 && data.reminderMinute <= 59 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPriorityTask(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category in ['BELAJAR', 'TUGAS', 'EKSKUL', 'PRIBADI'] &&
+             data.quadrant in ['Q1_DO_NOW', 'Q2_SCHEDULE', 'Q3_DELEGATE', 'Q4_LIMIT'] &&
+             data.dueLabel is string && data.dueLabel.size() <= 40 &&
+             data.estimatedPomodoros is int && data.estimatedPomodoros >= 1 && data.estimatedPomodoros <= 12 &&
+             data.completedPomodoros is int && data.completedPomodoros >= 0 && data.completedPomodoros <= 50 &&
+             data.done is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHabitAssessment(data, userId) {
+      return data.userId == userId &&
+             data.procrastinationScore is int && data.procrastinationScore >= 0 && data.procrastinationScore <= 100 &&
+             data.riskLevel in ['TERSTRUKTUR', 'SITUASIONAL', 'RAWAN_KEWALAHAN'] &&
+             data.mainDistraction is string && data.mainDistraction.size() >= 1 && data.mainDistraction.size() <= 80 &&
+             data.scoreStart is int && data.scoreStart >= 0 && data.scoreStart <= 100 &&
+             data.scoreFocus is int && data.scoreFocus >= 0 && data.scoreFocus <= 100 &&
+             data.scorePriority is int && data.scorePriority >= 0 && data.scorePriority <= 100 &&
+             data.scoreRhythm is int && data.scoreRhythm >= 0 && data.scoreRhythm <= 100 &&
+             data.recommendedStrategy is string && data.recommendedStrategy.size() >= 1 && data.recommendedStrategy.size() <= 300 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.userId == userId &&
+             data.taskId is string && data.taskId.size() <= 128 &&
+             data.taskTitle is string && data.taskTitle.size() <= 120 &&
+             data.mode in ['RINGAN_15', 'KLASIK_25', 'MENDALAM_45', 'ISTIRAHAT_5'] &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 120 &&
+             isValidDateKey(data.dateKey) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReflectionEntry(data, userId) {
+      return data.userId == userId &&
+             data.moodBefore in ['TENANG', 'SEMANGAT', 'CEMAS', 'LELAH', 'KEWALAHAN'] &&
+             data.moodAfter in ['TENANG', 'SEMANGAT', 'CEMAS', 'LELAH', 'KEWALAHAN'] &&
+             data.obstacle is string && data.obstacle.size() <= 400 &&
+             data.winNote is string && data.winNote.size() >= 1 && data.winNote.size() <= 400 &&
+             isValidDateKey(data.dateKey) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCounselingRequest(data, userId) {
+      return data.userId == userId &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 100 &&
+             data.preferredSlot is string && data.preferredSlot.size() >= 1 && data.preferredSlot.size() <= 80 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.counselorName is string && data.counselorName.size() >= 1 && data.counselorName.size() <= 80 &&
+             data.status in ['MENUNGGU', 'TERJADWAL', 'SELESAI'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'dailyFocusGoalMinutes', 'dailyTaskGoal',
+                         'onboardingDone', 'reminderEnabled', 'reminderHour', 'reminderMinute',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'dailyFocusGoalMinutes', 'dailyTaskGoal',
+                         'onboardingDone', 'reminderEnabled', 'reminderHour', 'reminderMinute',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'dailyFocusGoalMinutes', 'dailyTaskGoal',
+                         'onboardingDone', 'reminderEnabled', 'reminderHour', 'reminderMinute',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // 1. Priority Tasks
+      match /tasks/{taskId} {
+        allow get: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(taskId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'category', 'quadrant', 'dueLabel',
+                           'estimatedPomodoros', 'completedPomodoros', 'done',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'category', 'quadrant', 'dueLabel',
+                           'estimatedPomodoros', 'completedPomodoros', 'done',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPriorityTask(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(taskId) &&
+                         isOwner(userId) &&
+                         isValidPriorityTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'category', 'quadrant', 'dueLabel',
+                           'estimatedPomodoros', 'completedPomodoros', 'done', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(taskId) && isOwner(userId);
+      }
+
+      // 2. Habit Assessments (Radar Kebiasaan)
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(userId) && isValidId(assessmentId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(assessmentId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'procrastinationScore', 'riskLevel', 'mainDistraction',
+                           'scoreStart', 'scoreFocus', 'scorePriority', 'scoreRhythm',
+                           'recommendedStrategy', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'procrastinationScore', 'riskLevel', 'mainDistraction',
+                           'scoreStart', 'scoreFocus', 'scorePriority', 'scoreRhythm',
+                           'recommendedStrategy', 'createdAt'
+                         ]) &&
+                         isValidHabitAssessment(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(assessmentId) && isOwner(userId);
+      }
+
+      // 3. Focus Sessions (Pomodoro Tracker)
+      match /focusSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(sessionId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'taskId', 'taskTitle', 'mode',
+                           'durationMinutes', 'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'taskId', 'taskTitle', 'mode',
+                           'durationMinutes', 'dateKey', 'createdAt'
+                         ]) &&
+                         isValidFocusSession(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      // 4. Reflection Journal & Mood Check-In
+      match /reflections/{reflectionId} {
+        allow get: if isValidId(userId) && isValidId(reflectionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(reflectionId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'moodBefore', 'moodAfter', 'obstacle',
+                           'winNote', 'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'moodBefore', 'moodAfter', 'obstacle',
+                           'winNote', 'dateKey', 'createdAt'
+                         ]) &&
+                         isValidReflectionEntry(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(reflectionId) && isOwner(userId);
+      }
+
+      // 5. Counseling Requests (Akses Konseling Guru BK)
+      match /counselingRequests/{requestId} {
+        allow get: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(requestId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topic', 'preferredSlot', 'notes',
+                           'counselorName', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topic', 'preferredSlot', 'notes',
+                           'counselorName', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().status == 'MENUNGGU' &&
+                         isValidCounselingRequest(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(requestId) &&
+                         isOwner(userId) &&
+                         existing().status != 'SELESAI' &&
+                         isValidCounselingRequest(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'preferredSlot', 'notes', 'status', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+      }
+    }
+  }
+}

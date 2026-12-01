@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">PrioSpace</string>
+    <string name="auth_tagline">Ruang Tenang untuk Prioritas, Fokus, dan Refleksi Belajarmu</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="nav_dashboard">Beranda</string>
+    <string name="nav_matrix">Matriks</string>
+    <string name="nav_focus">Fokus</string>
+    <string name="nav_reflection">Refleksi</string>
+    <string name="nav_counseling">Konseling</string>
+</resources>

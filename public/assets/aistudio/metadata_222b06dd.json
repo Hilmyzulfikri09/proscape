@@ -1,0 +1,6 @@
+{
+  "name": "PrioSpace",
+  "description": "Aplikasi Manajemen Waktu, Skala Prioritas Belajar, Focus Timer, Jurnal Refleksi, dan Akses Konseling BK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
